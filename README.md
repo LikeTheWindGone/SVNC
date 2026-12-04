@@ -1,6 +1,6 @@
 # SVNC — TortoiseSVN-style SVN client for VS Code
 
-SVNC brings the everyday TortoiseSVN workflow to VS Code and is designed for the case where a modern Linux SVN client cannot talk to an old SVN server:
+SVNC brings the everyday SVN workflow to VS Code and is designed for the case where a modern Linux SVN client cannot talk to an old SVN server:
 
 - the server only supports TLS 1.0 or weak SSL algorithms;
 - the server uses a self-signed, expired, or SHA-1 certificate;
@@ -98,7 +98,7 @@ npx --yes @vscode/vsce package --allow-missing-repository
 npm run package
 ```
 
-`--allow-missing-repository` is needed because the project has no `repository` field; a local install does not need Marketplace publishing. The output is `svnc-<version>.vsix` (currently `svnc-0.1.1.vsix`).
+`--allow-missing-repository` is only needed if the project has no `repository` field; a local install does not need Marketplace publishing. The output is `svnc-<version>.vsix`.
 
 ### Option 2: offline script (no npm/vsce/network)
 
@@ -121,7 +121,7 @@ The output is also `svnc-<version>.vsix`; use `-o` to choose another path. The o
 ### Install
 
 ```bash
-code --install-extension svnc-0.1.1.vsix
+code --install-extension svnc-<version>.vsix
 ```
 
 You can also use **Extensions → ... → Install from VSIX** in VS Code. Rebuild and reinstall after changing the icon so the Extensions page picks up `media/icon.png`.
@@ -129,7 +129,7 @@ You can also use **Extensions → ... → Install from VSIX** in VS Code. Rebuil
 Requirements:
 
 - VS Code 1.75 or newer;
-- a local `svn` command. SVN 1.10+ is recommended (`--password-from-stdin`, `--trust-server-cert-failures`); older clients fall back to `--password` and log a notice.
+- a local `svn` command. SVN 1.10+ is recommended (for `--password-from-stdin`); `--trust-server-cert-failures` requires SVN 1.9+. Older clients fall back to `--password` and log a notice.
 
 ## TLS/SSL compatibility design
 
@@ -226,6 +226,8 @@ Certificate trust **never happens automatically**, even when `auto` mode downgra
 | `SVN: Open Repository Browser` | Open the separate repository browser tab; the activity bar view is a launcher |
 | `SVN: Remove Repository URL` | Remove a saved URL from the repository browser and launcher |
 
+The table covers the main commands; `package.json` also defines Refresh Status, Show Output Log, Open Extension Settings, the status-bar menu, Refresh Repository Browser, and the repository-browser actions (Open Remote File, Show Remote Log, Checkout This Folder, Export This Folder, Copy URL).
+
 ## Settings
 
 | Setting | Default | Description |
@@ -278,10 +280,13 @@ Directory structure:
 ```
 extension.js            activation entry point
 src/svnClient.js        svn process wrapper, TLS/certificate/auth recovery
-src/tls.js              OpenSSL compatibility configuration
-src/cert.js             certificate trust and details
+src/registry.js         working-copy discovery and client lookup
 src/scm.js              Source Control, status, decorations
 src/commands.js         all commands
+src/tls.js              OpenSSL compatibility configuration
+src/cert.js             certificate trust and details
+src/certParse.js        certificate-failure and URL parsing
+src/detect.js           TLS/auth error classification and origin keys
 src/commitView.js       commit dialog webview
 src/commitPlan.js       pure commit-planning helpers
 src/logView.js          log webview
@@ -292,8 +297,12 @@ src/blame.js            blame document
 src/virtualDocs.js      BASE/revision documents and diff
 src/parsers.js          svn --xml parsers
 src/xml.js              small XML parser
+src/util.js             URL, path and formatting helpers
+src/logger.js           output-channel logger
+src/statusBar.js        status bar item and menu
+test/run.js             unit tests (node test/run.js)
 tools/make_icon.py      generates media/icon.png with the Python standard library
-tools/package_vsix.py   offline VSIX builder (Python standard library)
+tools/package_vsix.py   offline VSIX builder (Python standard library); reuses .vscodeignore
 launch.json.example     debug configuration template
 ```
 

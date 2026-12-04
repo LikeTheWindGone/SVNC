@@ -13,7 +13,7 @@ Usage:
 
 The resulting file can be installed with:
 
-    code --install-extension svnc-0.1.0.vsix
+    code --install-extension svnc-<version>.vsix
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
@@ -32,9 +33,9 @@ except Exception:  # The icon is optional if this file is copied on its own.
 
 ROOT = Path(__file__).resolve().parent.parent
 
-EXCLUDED_DIRS = {".git", ".vscode", "test", "tools", "node_modules", "__pycache__"}
-EXCLUDED_FILES = {".gitignore", ".vscodeignore", "launch.json.example", ".DS_Store"}
-EXCLUDED_SUFFIXES = {".vsix", ".pyc"}
+# Files that are always excluded regardless of .vscodeignore: the ignore file
+# itself and the OS metadata file that vsce also strips.
+ALWAYS_EXCLUDED = {".vscodeignore", ".DS_Store"}
 
 CONTENT_TYPES = {
     ".json": "application/json",
@@ -47,17 +48,77 @@ CONTENT_TYPES = {
 }
 
 
+def _translate_glob(pattern: str) -> str:
+    """Translate an ignore glob (``*``, ``?``, ``**``) into a regex body."""
+    out = []
+    i = 0
+    while i < len(pattern):
+        char = pattern[i]
+        if char == "*":
+            if pattern[i:i + 2] == "**":
+                out.append(".*")
+                i += 2
+                continue
+            out.append("[^/]*")
+            i += 1
+            continue
+        if char == "?":
+            out.append("[^/]")
+            i += 1
+            continue
+        out.append(re.escape(char))
+        i += 1
+    return "".join(out)
+
+
+def _compile_ignore(pattern: str):
+    """Compile one .vscodeignore line into a regex, or return None to skip it."""
+    line = pattern.strip()
+    if not line or line.startswith("#"):
+        return None
+    if line.startswith("./"):
+        line = line[2:]
+
+    prefix = ""
+    if line.startswith("**/"):
+        prefix = "(?:.*/)?"
+        line = line[3:]
+
+    if line.endswith("/**"):
+        body = prefix + _translate_glob(line[:-3])
+        return re.compile("^" + body + "(?:/.*)?$")
+
+    body = prefix + _translate_glob(line)
+    if not prefix and "/" not in line:
+        # A bare name matches at any depth, like gitignore.
+        return re.compile("(?:^|/)" + body + "$")
+    return re.compile("^" + body + "$")
+
+
+def load_ignore_patterns(root: Path):
+    """Read .vscodeignore so vsce and the offline builder share one rule set."""
+    ignore_file = root / ".vscodeignore"
+    try:
+        lines = ignore_file.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    compiled = (_compile_ignore(line) for line in lines)
+    return [regex for regex in compiled if regex is not None]
+
+
 def collect_files():
+    patterns = load_ignore_patterns(ROOT)
     files = []
     for path in sorted(ROOT.rglob("*")):
         if not path.is_file():
             continue
         relative = path.relative_to(ROOT)
-        if any(part in EXCLUDED_DIRS for part in relative.parts[:-1]):
+        name = relative.as_posix()
+        if relative.name in ALWAYS_EXCLUDED:
             continue
-        if relative.name in EXCLUDED_FILES or path.suffix.lower() in EXCLUDED_SUFFIXES:
+        if any(regex.match(name) for regex in patterns):
             continue
-        files.append(relative.as_posix())
+        files.append(name)
     return files
 
 

@@ -1,6 +1,20 @@
+# Editor / agent tooling
 .vscode/**
+.claude/**
+
+# Local test harness
+docker/**
+.dockerignore
+
+# Build and VCS metadata
+.git/**
+node_modules/**
+**/__pycache__/**
+**/*.pyc
+**/*.vsix
+
+# Development-only files
 test/**
 tools/**
 launch.json.example
 .gitignore
-**/*.vsix

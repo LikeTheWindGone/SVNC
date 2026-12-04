@@ -1,5 +1,13 @@
 # Change Log
 
+## 0.2.0
+
+- Expanded working-copy commands: checkout, switch, merge, create branch/tag, relocate, export, lock/unlock, show properties, and add to ignore list.
+- Added a status bar menu, plus commands to show the output log and open extension settings.
+- TLS compatibility is now tunable beyond the four modes: minimum/maximum protocol, OpenSSL security level, and legacy provider.
+- Repository browser can check out or export a folder, open a remote file, show a remote log, and copy a URL directly from the tree.
+- Repository root and remote status handling hardened; offline VSIX builder now honors `.vscodeignore`.
+
 ## 0.1.1
 
 - Replaced the Git-like activity-bar icon with an SVN/repository database icon.
