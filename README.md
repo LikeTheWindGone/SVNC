@@ -1,4 +1,4 @@
-# SVNC — TortoiseSVN-style SVN client for VS Code
+# SVNC — SVN client for VS Code
 
 SVNC brings the everyday SVN workflow to VS Code and is designed for the case where a modern Linux SVN client cannot talk to an old SVN server:
 
@@ -7,7 +7,7 @@ SVNC brings the everyday SVN workflow to VS Code and is designed for the case wh
 - Subversion 1.14 has no `ssl-min-protocol-version` or cipher-list setting;
 - certificate problems should produce a confirmation dialog, not an immediate failure.
 
-The extension does not reimplement the SVN protocol. It wraps the local `svn` command (the same approach used by OrcaSVN and TortoiseSVN's command-line mode) and injects `OPENSSL_CONF`, certificate-trust flags, and credentials. It therefore reuses the system svn working-copy format, authentication cache, and server compatibility.
+The extension does not reimplement the SVN protocol.
 
 All user-facing text is in English.
 
@@ -25,7 +25,6 @@ All user-facing text is in English.
 | Other | Show/ignore properties, lock/unlock, status bar, TLS mode switch, certificate viewer |
 | TLS/SSL | `auto` / `modern` / `legacy` / `custom` modes, automatic fallback after a handshake failure, certificate-trust dialog, SecretStorage credentials |
 
-Compared with TortoiseSVN, VS Code cannot provide Windows Shell icon overlays or Explorer context menus. The core checkout, update, commit, log, blame, repository browsing, and conflict workflows are covered.
 
 ## Quick start
 
@@ -182,7 +181,7 @@ MinProtocol = TLSv1
 
 The minimum/maximum protocol, security level, and legacy-provider switch can be changed in settings. **Note: serf hard-codes SSLv3 off. A server that only supports SSLv3 cannot be reached by modern svn; use a Subversion 1.6-era client.**
 
-`svnc.svnPath` should point at a normal `svn`. The extension injects `OPENSSL_CONF` itself. A `svn-legacy` wrapper from earlier documentation also works (it preserves an externally supplied `OPENSSL_CONF`), but is unnecessary. On Windows, if svn uses SChannel instead of OpenSSL (for example, some TortoiseSVN command-line builds), `OPENSSL_CONF` has no effect; use an OpenSSL-based svn.
+`svnc.svnPath` should point at a normal `svn`. The extension injects `OPENSSL_CONF` itself. A `svn-legacy` wrapper from earlier documentation also works (it preserves an externally supplied `OPENSSL_CONF`), but is unnecessary. On Windows, if svn uses SChannel instead of OpenSSL; use an OpenSSL-based svn.
 
 ### Certificate trust
 

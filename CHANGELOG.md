@@ -21,7 +21,7 @@
 ## 0.1.0
 
 - Initial release: SCM integration, status decorations, update, add, delete, revert, resolve and cleanup.
-- TortoiseSVN-style commit dialog with per-file selection, filtering, per-file diff, commit-message history, automatic `svn add` for unversioned files, and handling of missing files.
+- Commit dialog with per-file selection, filtering, per-file diff, commit-message history, automatic `svn add` for unversioned files, and handling of missing files.
 - Log panel with filtering, paged loading, revision diff, update to revision, and reverse merge.
 - Blame, repository browser, native diff, and remote file/log browsing.
 - TLS/SSL compatibility: `auto`, `modern`, `legacy`, and `custom` modes; automatic fallback to legacy TLS.
