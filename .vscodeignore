@@ -1,0 +1,6 @@
+.vscode/**
+test/**
+tools/**
+launch.json.example
+.gitignore
+**/*.vsix

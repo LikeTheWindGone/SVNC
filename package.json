@@ -1,0 +1,699 @@
+{
+  "name": "svnc",
+  "displayName": "SVNC — SVN Client",
+  "description": "SVN client for VS Code with automatic TLS/SSL compatibility for old and new servers.",
+  "version": "0.2.0",
+  "publisher": "Horace",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Source Control"
+  ],
+  "keywords": [
+    "svn",
+    "subversion",
+    "tortoisesvn",
+    "scm",
+    "tls",
+    "ssl"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "svnc.refresh",
+        "title": "Refresh Status",
+        "category": "SVN",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "svnc.update",
+        "title": "Update",
+        "category": "SVN",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "svnc.updateToRevision",
+        "title": "Update to Revision...",
+        "category": "SVN"
+      },
+      {
+        "command": "svnc.commit",
+        "title": "Commit...",
+        "category": "SVN",
+        "icon": "$(check)"
+      },
+      {
+        "command": "svnc.add",
+        "title": "Add to Version Control",
+        "category": "SVN",
+        "icon": "$(add)"
+      },
+      {
+        "command": "svnc.remove",
+        "title": "Delete from Version Control",
+        "category": "SVN",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "svnc.revert",
+        "title": "Revert Changes",
+        "category": "SVN",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "svnc.resolve",
+        "title": "Resolve Conflicts...",
+        "category": "SVN",
+        "icon": "$(check-all)"
+      },
+      {
+        "command": "svnc.cleanup",
+        "title": "Clean Up Working Copy",
+        "category": "SVN",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "svnc.diff",
+        "title": "Compare Changes",
+        "category": "SVN",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "svnc.log",
+        "title": "Show Log",
+        "category": "SVN",
+        "icon": "$(history)"
+      },
+      {
+        "command": "svnc.blame",
+        "title": "Blame (Annotate)",
+        "category": "SVN",
+        "icon": "$(versions)"
+      },
+      {
+        "command": "svnc.switch",
+        "title": "Switch URL...",
+        "category": "SVN",
+        "icon": "$(arrow-swap)"
+      },
+      {
+        "command": "svnc.merge",
+        "title": "Merge...",
+        "category": "SVN",
+        "icon": "$(git-merge)"
+      },
+      {
+        "command": "svnc.copy",
+        "title": "Create Branch/Tag...",
+        "category": "SVN",
+        "icon": "$(git-branch)"
+      },
+      {
+        "command": "svnc.relocate",
+        "title": "Relocate...",
+        "category": "SVN"
+      },
+      {
+        "command": "svnc.export",
+        "title": "Export...",
+        "category": "SVN",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "svnc.properties",
+        "title": "Show Properties",
+        "category": "SVN",
+        "icon": "$(symbol-property)"
+      },
+      {
+        "command": "svnc.ignore",
+        "title": "Add to Ignore List",
+        "category": "SVN",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "command": "svnc.lock",
+        "title": "Lock...",
+        "category": "SVN",
+        "icon": "$(lock)"
+      },
+      {
+        "command": "svnc.unlock",
+        "title": "Unlock",
+        "category": "SVN",
+        "icon": "$(unlock)"
+      },
+      {
+        "command": "svnc.checkout",
+        "title": "Checkout...",
+        "category": "SVN",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "svnc.selectTlsMode",
+        "title": "Select TLS Compatibility Mode...",
+        "category": "SVN",
+        "icon": "$(shield)"
+      },
+      {
+        "command": "svnc.setSvnPath",
+        "title": "Set svn Executable Path...",
+        "category": "SVN",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "svnc.showCertificate",
+        "title": "Show Server Certificate...",
+        "category": "SVN",
+        "icon": "$(verified)"
+      },
+      {
+        "command": "svnc.showOutput",
+        "title": "Show Output Log",
+        "category": "SVN",
+        "icon": "$(output)"
+      },
+      {
+        "command": "svnc.openSettings",
+        "title": "Open Extension Settings",
+        "category": "SVN",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "svnc.statusBarMenu",
+        "title": "SVN Status Menu",
+        "category": "SVN"
+      },
+      {
+        "command": "svnc.repoBrowser",
+        "title": "Open Repository Browser",
+        "category": "SVN",
+        "icon": "$(remote-explorer)"
+      },
+      {
+        "command": "svnc.repoBrowser.addUrl",
+        "title": "Add Repository URL...",
+        "category": "SVN",
+        "icon": "$(add)"
+      },
+      {
+        "command": "svnc.repoBrowser.refresh",
+        "title": "Refresh Repository Browser",
+        "category": "SVN",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "svnc.repoBrowser.removeUrl",
+        "title": "Remove Repository URL",
+        "category": "SVN",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "svnc.repoOpen",
+        "title": "Open Remote File",
+        "category": "SVN",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "svnc.repoLog",
+        "title": "Show Remote Log",
+        "category": "SVN",
+        "icon": "$(history)"
+      },
+      {
+        "command": "svnc.repoCheckout",
+        "title": "Checkout This Folder...",
+        "category": "SVN",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "svnc.repoExport",
+        "title": "Export This Folder...",
+        "category": "SVN",
+        "icon": "$(export)"
+      },
+      {
+        "command": "svnc.repoCopyUrl",
+        "title": "Copy URL",
+        "category": "SVN",
+        "icon": "$(copy)"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "svnc.commit",
+          "when": "svnc.hasWorkingCopy"
+        },
+        {
+          "command": "svnc.log",
+          "when": "svnc.hasWorkingCopy"
+        },
+        {
+          "command": "svnc.update",
+          "when": "svnc.hasWorkingCopy"
+        },
+        {
+          "command": "svnc.updateToRevision",
+          "when": "svnc.hasWorkingCopy"
+        },
+        {
+          "command": "svnc.add",
+          "when": "svnc.hasWorkingCopy"
+        },
+        {
+          "command": "svnc.remove",
+          "when": "svnc.hasWorkingCopy"
+        },
+        {
+          "command": "svnc.revert",
+          "when": "svnc.hasWorkingCopy"
+        },
+        {
+          "command": "svnc.resolve",
+          "when": "svnc.hasWorkingCopy"
+        },
+        {
+          "command": "svnc.cleanup",
+          "when": "svnc.hasWorkingCopy"
+        },
+        {
+          "command": "svnc.diff",
+          "when": "svnc.hasWorkingCopy"
+        },
+        {
+          "command": "svnc.blame",
+          "when": "svnc.hasWorkingCopy"
+        },
+        {
+          "command": "svnc.switch",
+          "when": "svnc.hasWorkingCopy"
+        },
+        {
+          "command": "svnc.merge",
+          "when": "svnc.hasWorkingCopy"
+        },
+        {
+          "command": "svnc.relocate",
+          "when": "svnc.hasWorkingCopy"
+        },
+        {
+          "command": "svnc.properties",
+          "when": "svnc.hasWorkingCopy"
+        },
+        {
+          "command": "svnc.ignore",
+          "when": "svnc.hasWorkingCopy"
+        },
+        {
+          "command": "svnc.lock",
+          "when": "svnc.hasWorkingCopy"
+        },
+        {
+          "command": "svnc.unlock",
+          "when": "svnc.hasWorkingCopy"
+        }
+      ],
+      "scm/title": [
+        {
+          "command": "svnc.commit",
+          "when": "scmProvider == svnc",
+          "group": "navigation@1"
+        },
+        {
+          "command": "svnc.update",
+          "when": "scmProvider == svnc",
+          "group": "navigation@2"
+        },
+        {
+          "command": "svnc.refresh",
+          "when": "scmProvider == svnc",
+          "group": "navigation@3"
+        },
+        {
+          "command": "svnc.log",
+          "when": "scmProvider == svnc",
+          "group": "1_main@1"
+        },
+        {
+          "command": "svnc.repoBrowser",
+          "when": "scmProvider == svnc",
+          "group": "1_main@2"
+        },
+        {
+          "command": "svnc.cleanup",
+          "when": "scmProvider == svnc",
+          "group": "2_more@1"
+        },
+        {
+          "command": "svnc.selectTlsMode",
+          "when": "scmProvider == svnc",
+          "group": "2_more@2"
+        },
+        {
+          "command": "svnc.showCertificate",
+          "when": "scmProvider == svnc",
+          "group": "2_more@3"
+        },
+        {
+          "command": "svnc.showOutput",
+          "when": "scmProvider == svnc",
+          "group": "2_more@4"
+        },
+        {
+          "command": "svnc.openSettings",
+          "when": "scmProvider == svnc",
+          "group": "3_config@1"
+        }
+      ],
+      "scm/inputBox": [
+        {
+          "command": "svnc.commit",
+          "when": "scmProvider == svnc",
+          "group": "navigation"
+        }
+      ],
+      "scm/resourceState/context": [
+        {
+          "command": "svnc.commit",
+          "when": "scmProvider == svnc",
+          "group": "1_main@0"
+        },
+        {
+          "command": "svnc.diff",
+          "when": "scmProvider == svnc",
+          "group": "navigation@1"
+        },
+        {
+          "command": "svnc.log",
+          "when": "scmProvider == svnc",
+          "group": "1_main@1"
+        },
+        {
+          "command": "svnc.blame",
+          "when": "scmProvider == svnc",
+          "group": "1_main@2"
+        },
+        {
+          "command": "svnc.revert",
+          "when": "scmProvider == svnc",
+          "group": "1_main@3"
+        },
+        {
+          "command": "svnc.add",
+          "when": "scmProvider == svnc && scmResourceGroup == unversioned",
+          "group": "1_main@4"
+        },
+        {
+          "command": "svnc.remove",
+          "when": "scmProvider == svnc",
+          "group": "1_main@5"
+        },
+        {
+          "command": "svnc.resolve",
+          "when": "scmProvider == svnc && scmResourceGroup == conflicts",
+          "group": "1_main@6"
+        },
+        {
+          "command": "svnc.ignore",
+          "when": "scmProvider == svnc",
+          "group": "2_advanced@1"
+        },
+        {
+          "command": "svnc.properties",
+          "when": "scmProvider == svnc",
+          "group": "2_advanced@2"
+        },
+        {
+          "command": "svnc.lock",
+          "when": "scmProvider == svnc",
+          "group": "2_advanced@3"
+        },
+        {
+          "command": "svnc.unlock",
+          "when": "scmProvider == svnc",
+          "group": "2_advanced@4"
+        }
+      ],
+      "scm/resourceGroup/context": [
+        {
+          "command": "svnc.commit",
+          "when": "scmProvider == svnc",
+          "group": "1_main@0"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "svnc.commit",
+          "when": "resourceScheme == file && svnc.hasWorkingCopy",
+          "group": "svnc@0"
+        },
+        {
+          "command": "svnc.diff",
+          "when": "resourceScheme == file && svnc.hasWorkingCopy",
+          "group": "svnc@1"
+        },
+        {
+          "command": "svnc.log",
+          "when": "resourceScheme == file && svnc.hasWorkingCopy",
+          "group": "svnc@2"
+        },
+        {
+          "command": "svnc.blame",
+          "when": "resourceScheme == file && svnc.hasWorkingCopy",
+          "group": "svnc@3"
+        },
+        {
+          "command": "svnc.revert",
+          "when": "resourceScheme == file && svnc.hasWorkingCopy",
+          "group": "svnc@4"
+        },
+        {
+          "command": "svnc.add",
+          "when": "resourceScheme == file && svnc.hasWorkingCopy",
+          "group": "svnc@5"
+        },
+        {
+          "command": "svnc.ignore",
+          "when": "resourceScheme == file && svnc.hasWorkingCopy",
+          "group": "svnc@6"
+        },
+        {
+          "command": "svnc.properties",
+          "when": "resourceScheme == file && svnc.hasWorkingCopy",
+          "group": "svnc@7"
+        },
+        {
+          "command": "svnc.lock",
+          "when": "resourceScheme == file && svnc.hasWorkingCopy",
+          "group": "svnc@8"
+        },
+        {
+          "command": "svnc.unlock",
+          "when": "resourceScheme == file && svnc.hasWorkingCopy",
+          "group": "svnc@9"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "svnc.blame",
+          "when": "resourceScheme == file && svnc.hasWorkingCopy",
+          "group": "navigation@1"
+        },
+        {
+          "command": "svnc.log",
+          "when": "resourceScheme == file && svnc.hasWorkingCopy",
+          "group": "navigation@2"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "svnc.repoBrowser",
+          "when": "view == svnc.repoBrowser",
+          "group": "navigation@0"
+        },
+        {
+          "command": "svnc.repoBrowser.addUrl",
+          "when": "view == svnc.repoBrowser",
+          "group": "navigation@1"
+        },
+        {
+          "command": "svnc.repoBrowser.refresh",
+          "when": "view == svnc.repoBrowser",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "svnc.repoBrowser",
+          "when": "view == svnc.repoBrowser && (viewItem == svnc.repoRoot || viewItem == svnc.repoExtra)",
+          "group": "1_main@1"
+        },
+        {
+          "command": "svnc.repoBrowser.removeUrl",
+          "when": "view == svnc.repoBrowser && viewItem == svnc.repoExtra",
+          "group": "1_main@2"
+        },
+        {
+          "command": "svnc.repoBrowser.refresh",
+          "when": "view == svnc.repoBrowser && (viewItem == svnc.repoRoot || viewItem == svnc.repoExtra)",
+          "group": "1_main@3"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "SVNC",
+      "properties": {
+        "svnc.svnPath": {
+          "type": "string",
+          "default": "svn",
+          "description": "Path to the svn executable. May be an absolute path or a command on PATH."
+        },
+        "svnc.tls.mode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "modern",
+            "legacy",
+            "custom"
+          ],
+          "enumDescriptions": [
+            "Use the system TLS defaults first; if the server only supports legacy TLS, retry automatically in compatibility mode.",
+            "Use only the system OpenSSL defaults (modern servers).",
+            "Always use the built-in compatibility OpenSSL configuration (TLS 1.0+, security level 0, legacy provider).",
+            "Always use a custom OpenSSL configuration file."
+          ],
+          "default": "auto",
+          "description": "TLS/SSL compatibility mode. Subversion 1.14 has no TLS version setting; the extension controls OpenSSL through OPENSSL_CONF."
+        },
+        "svnc.tls.minProtocol": {
+          "type": "string",
+          "enum": [
+            "TLSv1",
+            "TLSv1.1",
+            "TLSv1.2",
+            "TLSv1.3"
+          ],
+          "default": "TLSv1",
+          "description": "Minimum TLS version allowed in compatibility mode. Use TLSv1.2 for modern servers."
+        },
+        "svnc.tls.maxProtocol": {
+          "type": "string",
+          "enum": [
+            "",
+            "TLSv1",
+            "TLSv1.1",
+            "TLSv1.2",
+            "TLSv1.3"
+          ],
+          "default": "",
+          "description": "Maximum TLS version allowed in compatibility mode (leave empty for no limit)."
+        },
+        "svnc.tls.securityLevel": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 5,
+          "description": "OpenSSL security level. 0 allows weak algorithms, SHA-1 and expired algorithms; use 1 or higher for modern servers."
+        },
+        "svnc.tls.legacyProvider": {
+          "type": "boolean",
+          "default": true,
+          "description": "Load the OpenSSL legacy provider in compatibility mode (needed for old algorithms such as 3DES and RC4)."
+        },
+        "svnc.tls.customConfigPath": {
+          "type": "string",
+          "default": "",
+          "description": "OpenSSL configuration file used when svnc.tls.mode is custom."
+        },
+        "svnc.logLimit": {
+          "type": "number",
+          "default": 100,
+          "minimum": 1,
+          "maximum": 5000,
+          "description": "Number of log entries loaded per page."
+        },
+        "svnc.remoteStatus": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also check for remote updates when refreshing status (svn status -u; contacts the server and may be slow on old servers)."
+        },
+        "svnc.showUnversioned": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show unversioned files in the Source Control view."
+        },
+        "svnc.showIgnored": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show ignored files in the Source Control view."
+        },
+        "svnc.autoRefresh": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically refresh SVN status after files are saved or changed."
+        },
+        "svnc.refreshDelay": {
+          "type": "number",
+          "default": 800,
+          "minimum": 100,
+          "maximum": 10000,
+          "description": "Debounce delay for automatic refresh, in milliseconds."
+        },
+        "svnc.confirmDangerous": {
+          "type": "boolean",
+          "default": true,
+          "description": "Ask for confirmation before destructive actions such as revert, delete and switch."
+        },
+        "svnc.verbose": {
+          "type": "boolean",
+          "default": false,
+          "description": "Log the full stdout of svn commands to the output panel (passwords and other secrets are always redacted)."
+        }
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "svnc",
+          "title": "SVN",
+          "icon": "media/svn.svg"
+        }
+      ]
+    },
+    "views": {
+      "svnc": [
+        {
+          "id": "svnc.repoBrowser",
+          "name": "Repository Browser"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "svnc.repoBrowser",
+        "contents": "No repository configured yet.\n[Add Repository URL](command:svnc.repoBrowser.addUrl)\n[Checkout Working Copy](command:svnc.checkout)"
+      }
+    ]
+  },
+  "scripts": {
+    "test": "node test/run.js",
+    "vscode:prepublish": "python3 tools/make_icon.py",
+    "make:icon": "python3 tools/make_icon.py",
+    "package": "python3 tools/make_icon.py && npx --yes @vscode/vsce package --allow-missing-repository",
+    "package:offline": "python3 tools/package_vsix.py"
+  }
+}

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <rect x="4" y="4" width="120" height="120" rx="24" fill="#1f4e79"/>
+  <path fill="#ffffff" d="M64 18c-19.9 0-36 8.1-36 18v56c0 9.9 16.1 18 36 18s36-8.1 36-18V36c0-9.9-16.1-18-36-18Zm0 9c17.4 0 27 5.9 27 9s-9.6 9-27 9-27-5.9-27-9 9.6-9 27-9Zm27 63c0 3.1-9.6 9-27 9s-27-5.9-27-9V76.8c6.8 4.2 16.5 6.4 27 6.4s20.2-2.2 27-6.4V90Zm0-22.5c0 3.1-9.6 9-27 9s-27-5.9-27-9V55.7c6.8 4.2 16.5 6.4 27 6.4s20.2-2.2 27-6.4v11.8Z"/>
+  <text x="64" y="113" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" letter-spacing="2" fill="#ffffff">SVN</text>
+</svg>
