@@ -212,6 +212,31 @@ test('classifies remote-only status as non-committable', () => {
     assert.strictEqual(plan.defaultChecked('modified'), true);
 });
 
+test('parses remote-only modifications, additions and deletions', () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<status><target path="/wc">
+<entry path="/wc/modified.txt"><wc-status item="normal" revision="7" props="none"></wc-status><repos-status item="modified" props="none"></repos-status></entry>
+<entry path="/wc/added.txt"><wc-status item="none" props="none"></wc-status><repos-status item="added" props="none"></repos-status></entry>
+<entry path="/wc/deleted.txt"><wc-status item="normal" revision="7" props="none"></wc-status><repos-status item="deleted" props="none"></repos-status></entry>
+<entry path="/wc/local.txt"><wc-status item="modified" revision="7" props="none"></wc-status></entry>
+</target></status>`;
+    const entries = parsers.parseStatusXml(xml, '/wc');
+    assert.strictEqual(entries.length, 4);
+    assert.strictEqual(entries[0].remoteItem, 'modified');
+    assert.strictEqual(entries[1].item, 'none');
+    assert.strictEqual(entries[1].remoteItem, 'added');
+    assert.strictEqual(entries[2].remoteItem, 'deleted');
+    assert.strictEqual(entries[3].remoteItem, undefined);
+});
+
+test('classifies every remote-only kind as incoming', () => {
+    for (const remoteItem of ['modified', 'added', 'deleted']) {
+        assert.strictEqual(plan.statusKind({ item: 'normal', props: 'none', remoteItem }), 'remote');
+        assert.strictEqual(plan.statusKind({ item: 'none', props: 'none', remoteItem }), 'remote');
+    }
+    assert.strictEqual(plan.statusKind({ item: 'modified', props: 'none', remoteItem: 'modified' }), 'modified');
+});
+
 test('builds repository parent URLs and checks containment', () => {
     assert.strictEqual(normalizeUrl('https://host/svn/repo/'), 'https://host/svn/repo');
     assert.strictEqual(parentUrl('https://host/svn/repo/trunk'), 'https://host/svn/repo');

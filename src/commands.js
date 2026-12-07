@@ -9,8 +9,9 @@ const { CommitPanel } = require('./commitView');
 const { RepoBrowserPanel } = require('./repoBrowserView');
 const { openBlame } = require('./blame');
 const cert = require('./cert');
+const parsers = require('./parsers');
 const { isSameOrInside } = require('./commitPlan');
-const { basename, isUrl } = require('./util');
+const { basename, isUrl, joinUrl } = require('./util');
 
 function firstArg(arg) {
     if (Array.isArray(arg)) return arg.length ? arg[0] : undefined;
@@ -551,6 +552,89 @@ async function diffCommand(deps, arg) {
     );
 }
 
+/**
+ * Show what changed on the server for an incoming change by diffing the item's
+ * base revision against HEAD. Remote additions are not present locally, so
+ * their HEAD content (or directory listing) is shown instead.
+ */
+async function showRemoteChangeCommand(deps, arg) {
+    const ctx = await resolveContext(deps, arg);
+    if (!ctx || !ctx.uri) {
+        vscode.window.showWarningMessage('Select an incoming change.');
+        return;
+    }
+    const target = ctx.uri.fsPath;
+    let stat;
+    try { stat = await fs.promises.stat(target); } catch { stat = undefined; }
+
+    if (stat) {
+        let info;
+        try {
+            const xml = await ctx.client.run(['info', '--xml', target], {
+                cwd: ctx.client.cwd,
+                timeout: 60000
+            });
+            info = parsers.parseInfoXml(xml);
+        } catch {
+            info = undefined;
+        }
+        if (info && info.url && info.revision) {
+            const output = await runSvn(
+                deps,
+                ctx.client,
+                ['diff', '-r', `${info.revision}:HEAD`, info.url],
+                { cwd: ctx.client.cwd, url: info.url, timeout: 180000 },
+                'Loading incoming changes...'
+            );
+            if (output.trim()) {
+                await deps.virtualDocs.showContent(
+                    output,
+                    `Incoming changes — ${basename(target)}`,
+                    'diff',
+                    vscode.ViewColumn.Beside
+                );
+                return;
+            }
+        }
+        vscode.window.showInformationMessage(`No incoming changes for ${basename(target)}.`);
+        return;
+    }
+
+    // The path does not exist locally: it was added on the server.
+    let repositoryUrl = '';
+    try { repositoryUrl = (await ctx.client.getInfo()).url || ''; } catch { repositoryUrl = ''; }
+    if (!repositoryUrl) {
+        vscode.window.showWarningMessage('Could not determine the repository URL for this incoming change.');
+        return;
+    }
+    const relative = path.relative(ctx.client.cwd, target).split(path.sep).join('/');
+    const url = joinUrl(repositoryUrl, relative);
+    try {
+        const content = await ctx.client.cat(url, 'HEAD', { silent: false });
+        await deps.virtualDocs.showContent(
+            content,
+            `${basename(target)} (remote HEAD)`,
+            'plaintext',
+            vscode.ViewColumn.Beside
+        );
+        return;
+    } catch {
+        // Directories cannot be catted; list them instead.
+    }
+    const entries = await ctx.client.list(url);
+    const text = entries.map((entry) => {
+        const kind = entry.kind === 'dir' ? 'DIR ' : 'FILE';
+        const revision = entry.revision ? `  r${entry.revision}` : '';
+        return `${kind}  ${entry.name}${revision}`;
+    }).join('\n');
+    await deps.virtualDocs.showContent(
+        text || '(empty directory)',
+        `Remote listing — ${basename(target)}`,
+        'plaintext',
+        vscode.ViewColumn.Beside
+    );
+}
+
 async function blameCommand(deps, arg) {
     const ctx = await resolveContext(deps, arg);
     if (!ctx || !ctx.uri) {
@@ -760,6 +844,7 @@ function registerCommands(context, deps) {
     register('svnc.lock', (arg) => lockCommand(deps, arg));
     register('svnc.unlock', (arg) => unlockCommand(deps, arg));
     register('svnc.diff', (arg) => diffCommand(deps, arg));
+    register('svnc.showRemoteChange', (arg) => showRemoteChangeCommand(deps, arg));
     register('svnc.blame', (arg) => blameCommand(deps, arg));
     register('svnc.log', (arg) => logCommand(deps, arg));
     register('svnc.checkout', () => checkoutFlow(deps));

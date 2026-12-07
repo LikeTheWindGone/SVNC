@@ -180,6 +180,12 @@
         "icon": "$(verified)"
       },
       {
+        "command": "svnc.showRemoteChange",
+        "title": "Show Remote Change",
+        "category": "SVN",
+        "icon": "$(cloud-download)"
+      },
+      {
         "command": "svnc.showOutput",
         "title": "Show Output Log",
         "category": "SVN",
@@ -294,6 +300,10 @@
           "when": "svnc.hasWorkingCopy"
         },
         {
+          "command": "svnc.showRemoteChange",
+          "when": "svnc.hasWorkingCopy"
+        },
+        {
           "command": "svnc.blame",
           "when": "svnc.hasWorkingCopy"
         },
@@ -387,28 +397,38 @@
       ],
       "scm/resourceState/context": [
         {
+          "command": "svnc.update",
+          "when": "scmProvider == svnc && scmResourceGroup == incoming",
+          "group": "1_main@0"
+        },
+        {
+          "command": "svnc.showRemoteChange",
+          "when": "scmProvider == svnc && scmResourceGroup == incoming",
+          "group": "navigation@1"
+        },
+        {
           "command": "svnc.commit",
-          "when": "scmProvider == svnc",
+          "when": "scmProvider == svnc && scmResourceGroup != incoming",
           "group": "1_main@0"
         },
         {
           "command": "svnc.diff",
-          "when": "scmProvider == svnc",
+          "when": "scmProvider == svnc && scmResourceGroup != incoming",
           "group": "navigation@1"
         },
         {
           "command": "svnc.log",
-          "when": "scmProvider == svnc",
+          "when": "scmProvider == svnc && scmResourceGroup != incoming",
           "group": "1_main@1"
         },
         {
           "command": "svnc.blame",
-          "when": "scmProvider == svnc",
+          "when": "scmProvider == svnc && scmResourceGroup != incoming",
           "group": "1_main@2"
         },
         {
           "command": "svnc.revert",
-          "when": "scmProvider == svnc",
+          "when": "scmProvider == svnc && scmResourceGroup != incoming",
           "group": "1_main@3"
         },
         {
@@ -418,7 +438,7 @@
         },
         {
           "command": "svnc.remove",
-          "when": "scmProvider == svnc",
+          "when": "scmProvider == svnc && scmResourceGroup != incoming",
           "group": "1_main@5"
         },
         {
@@ -428,29 +448,29 @@
         },
         {
           "command": "svnc.ignore",
-          "when": "scmProvider == svnc",
+          "when": "scmProvider == svnc && scmResourceGroup != incoming",
           "group": "2_advanced@1"
         },
         {
           "command": "svnc.properties",
-          "when": "scmProvider == svnc",
+          "when": "scmProvider == svnc && scmResourceGroup != incoming",
           "group": "2_advanced@2"
         },
         {
           "command": "svnc.lock",
-          "when": "scmProvider == svnc",
+          "when": "scmProvider == svnc && scmResourceGroup != incoming",
           "group": "2_advanced@3"
         },
         {
           "command": "svnc.unlock",
-          "when": "scmProvider == svnc",
+          "when": "scmProvider == svnc && scmResourceGroup != incoming",
           "group": "2_advanced@4"
         }
       ],
       "scm/resourceGroup/context": [
         {
           "command": "svnc.commit",
-          "when": "scmProvider == svnc",
+          "when": "scmProvider == svnc && scmResourceGroup != incoming",
           "group": "1_main@0"
         }
       ],
@@ -627,8 +647,8 @@
         },
         "svnc.remoteStatus": {
           "type": "boolean",
-          "default": false,
-          "description": "Also check for remote updates when refreshing status (svn status -u; contacts the server and may be slow on old servers)."
+          "default": true,
+          "description": "Also check for remote updates when refreshing status (svn status -u; contacts the server and may be slow on old servers). Remote-only changes appear in the Incoming Changes group. After a failed check, local status is shown for 60 seconds before retrying."
         },
         "svnc.showUnversioned": {
           "type": "boolean",

@@ -15,7 +15,7 @@ All user-facing text is in English.
 
 | Area | Features |
 |---|---|
-| Source Control | SCM view, Changes/Conflicts/Unversioned/Ignored groups, resource colors and badges, quick diff in the gutter |
+| Source Control | SCM view, Changes/Incoming Changes/Conflicts/Unversioned/Ignored groups, resource colors and badges, quick diff in the gutter |
 | Everyday operations | Update, update to revision, commit, add, delete, revert, resolve conflicts, clean up |
 | Commit dialog | File list with checkboxes, filter, per-file diff, commit-message history, automatic `svn add` for unversioned files, deletion of missing files, conflict blocking |
 | History | Log panel with revision, author, date, message, changed paths, filter, "Load More", per-revision diff, update to revision, reverse merge |
@@ -58,6 +58,17 @@ Or create `.vscode/launch.json` manually:
   ]
 }
 ```
+
+## Local and incoming changes
+
+Opening a folder that is an SVN working copy (or lives inside one) creates an SVN Source Control provider. Two separate groups tell you where each change lives:
+
+- **Changes** — files modified, added, deleted or replaced in the working copy. These are what you commit.
+- **Incoming Changes** — files changed on the server that the working copy has not picked up yet (remote modifications, additions and deletions). This group is produced by `svn status -u` and is empty when the working copy is up to date.
+
+For an incoming file, right-click and choose **Update** to run `svn update` on that path, or **Show Remote Change** to diff its base revision against `HEAD`. Remote additions do not exist locally, so their remote content (or folder listing) is shown instead.
+
+If the remote check fails (no network, bad credentials, certificate not trusted), the extension falls back to local status so local changes remain visible, and retries the server after 60 seconds. Manual refresh retries immediately. Set `svnc.remoteStatus` to `false` to skip the server check entirely.
 
 ## Commit dialog
 
@@ -212,6 +223,7 @@ Certificate trust **never happens automatically**, even when `auto` mode downgra
 | `SVN: Show Log` | Open the log panel; filter entries, load more, inspect a revision diff, update to a revision, or reverse merge it |
 | `SVN: Blame (Annotate)` | Open a read-only document with blame columns beside the editor |
 | `SVN: Compare Changes` | Native VS Code diff for files; text diff for folders |
+| `SVN: Show Remote Change` | Diff an incoming change against `HEAD`; shows remote content or a listing for server-side additions |
 | `SVN: Switch URL...` | `svn switch` |
 | `SVN: Merge...` | `svn merge -r N:M` |
 | `SVN: Create Branch/Tag...` | Server-side `svn copy` |
@@ -239,7 +251,7 @@ The table covers the main commands; `package.json` also defines Refresh Status, 
 | `svnc.tls.legacyProvider` | `true` | Load the legacy provider |
 | `svnc.tls.customConfigPath` | empty | OpenSSL configuration file for `custom` mode |
 | `svnc.logLimit` | `100` | Log entries per page |
-| `svnc.remoteStatus` | `false` | Run `svn status -u` during refresh (contacts the server) |
+| `svnc.remoteStatus` | `true` | Run `svn status -u` during refresh to populate Incoming Changes (contacts the server) |
 | `svnc.showUnversioned` | `true` | Show unversioned files |
 | `svnc.showIgnored` | `false` | Show ignored files |
 | `svnc.autoRefresh` | `true` | Refresh status after file changes |

@@ -4,6 +4,10 @@ const vscode = require('vscode');
 const path = require('path');
 const { formatDate } = require('./util');
 
+// After a failed remote check, fall back to local status and skip further
+// network refreshes for a while (file-system auto-refresh can be frequent).
+const REMOTE_RETRY_DELAY = 60000;
+
 const BADGES = {
     modified: 'M',
     added: 'A',
@@ -162,10 +166,12 @@ class ScmManager {
         const groups = {
             conflicts: sourceControl.createResourceGroup('conflicts', 'Conflicts'),
             changes: sourceControl.createResourceGroup('changes', 'Changes'),
+            incoming: sourceControl.createResourceGroup('incoming', 'Incoming Changes'),
             unversioned: sourceControl.createResourceGroup('unversioned', 'Unversioned'),
             ignored: sourceControl.createResourceGroup('ignored', 'Ignored')
         };
         groups.conflicts.hideWhenEmpty = true;
+        groups.incoming.hideWhenEmpty = true;
         groups.unversioned.hideWhenEmpty = true;
         groups.ignored.hideWhenEmpty = true;
 
@@ -176,7 +182,9 @@ class ScmManager {
             status: [],
             refreshing: false,
             pending: false,
-            lastError: ''
+            lastError: '',
+            remoteError: '',
+            remoteRetryAt: 0
         };
         this.entries.set(client.rootUri.fsPath, entry);
         this._disposables.push(sourceControl);
@@ -213,7 +221,7 @@ class ScmManager {
         }
         entry.refreshing = true;
         try {
-            const status = await client.getStatus();
+            const status = await this.fetchStatus(client, entry, options || {});
             if (this._disposed) return;
             entry.status = status;
             entry.lastError = '';
@@ -234,20 +242,64 @@ class ScmManager {
         }
     }
 
+    /**
+     * Prefer `svn status -u`, which adds remote-only changes (modified, added
+     * and deleted upstream). If the network/auth/certificate check fails, fall
+     * back to local status so local modifications are still visible.
+     */
+    async fetchStatus(client, entry, options) {
+        const config = vscode.workspace.getConfiguration('svnc');
+        const wantsRemote = options.remote === undefined
+            ? config.get('remoteStatus', true) !== false
+            : options.remote === true;
+        if (!wantsRemote) return client.getStatus({ remote: false });
+
+        // Auto-refresh fires often; after a failure use local status until the
+        // cooldown expires instead of hitting the server on every save.
+        const coolingDown = options.reason === 'filesystem'
+            && entry.remoteRetryAt
+            && Date.now() < entry.remoteRetryAt;
+        if (coolingDown) return client.getStatus({ remote: false });
+
+        try {
+            const status = await client.getStatus({ remote: true });
+            entry.remoteRetryAt = 0;
+            entry.remoteError = '';
+            return status;
+        } catch (error) {
+            if (error && error.code === 'ECANCELED') throw error;
+            entry.remoteRetryAt = Date.now() + REMOTE_RETRY_DELAY;
+            const message = String(error && error.message ? error.message : error);
+            if (message !== entry.remoteError) {
+                entry.remoteError = message;
+                this.logger.warn(
+                    `Remote status unavailable for ${client.cwd}; showing local changes only `
+                    + `(retry in ${REMOTE_RETRY_DELAY / 1000}s): ${message}`
+                );
+            }
+            return client.getStatus({ remote: false });
+        }
+    }
+
     applyStatus(entry, status) {
         const config = vscode.workspace.getConfiguration('svnc');
         const showUnversioned = config.get('showUnversioned', true);
         const showIgnored = config.get('showIgnored', false);
+        const root = path.resolve(entry.client.cwd);
 
-        const resources = { conflicts: [], changes: [], unversioned: [], ignored: [] };
+        const resources = { conflicts: [], incoming: [], changes: [], unversioned: [], ignored: [] };
         for (const item of status) {
             const kind = effectiveItem(item);
             if (kind === 'normal') continue;
             if (kind === 'ignored' && !showIgnored) continue;
             if (kind === 'unversioned' && !showUnversioned) continue;
+            // The working-copy root is reported as remotely modified whenever
+            // anything below it changed; it is not a useful incoming entry.
+            if (kind === 'remote' && path.resolve(item.path) === root) continue;
 
             const resource = this.createResourceState(item, kind);
             if (kind === 'conflicted') resources.conflicts.push(resource);
+            else if (kind === 'remote') resources.incoming.push(resource);
             else if (kind === 'unversioned') resources.unversioned.push(resource);
             else if (kind === 'ignored') resources.ignored.push(resource);
             else resources.changes.push(resource);
@@ -271,16 +323,20 @@ class ScmManager {
             faded: kind === 'ignored',
             color: COLORS[kind]
         };
-        return new vscode.SourceControlResourceState({
+        // A remote addition does not exist locally; open the remote content
+        // instead of a missing local file.
+        const remoteOnlyAddition = kind === 'remote' && status.item === 'none';
+        // `SourceControlResourceState` is an interface, not a constructor.
+        return {
             resourceUri,
             contextValue: kind,
             command: {
-                command: 'vscode.open',
-                title: 'Open',
+                command: remoteOnlyAddition ? 'svnc.showRemoteChange' : 'vscode.open',
+                title: remoteOnlyAddition ? 'Show Remote Change' : 'Open',
                 arguments: [resourceUri]
             },
             decorations
-        });
+        };
     }
 
     rebuildDecorationMap() {

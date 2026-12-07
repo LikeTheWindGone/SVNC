@@ -386,7 +386,7 @@ class SvnClient {
         const opts = options || {};
         const args = ['status', '--xml', '--no-ignore'];
         const remote = opts.remote === undefined
-            ? this.configuration.get('remoteStatus', false)
+            ? this.configuration.get('remoteStatus', true)
             : opts.remote === true;
         if (remote) args.push('-u');
         args.push(opts.path || this.cwd);

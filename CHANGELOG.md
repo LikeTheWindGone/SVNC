@@ -1,5 +1,13 @@
 # Change Log
 
+## Unreleased
+
+- Added an **Incoming Changes** group that lists files changed on the server but not yet in the working copy (remote modifications, additions and deletions), sourced from `svn status -u`.
+- Remote status checks are enabled by default; a failed check falls back to local-only status and retries after 60 seconds.
+- Added **SVN: Show Remote Change** and **Update** actions for incoming resources; remote additions display their HEAD content or folder listing.
+- The status bar now separates local changes (`*N`) from incoming changes (`↓N`).
+- Fixed Source Control resources never appearing because `SourceControlResourceState` was instantiated as a class.
+
 ## 0.2.0
 
 - Expanded working-copy commands: checkout, switch, merge, create branch/tag, relocate, export, lock/unlock, show properties, and add to ignore list.

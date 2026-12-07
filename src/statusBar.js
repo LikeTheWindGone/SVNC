@@ -27,10 +27,12 @@ class StatusBar {
         this.item.show();
 
         let changes = 0;
+        let incoming = 0;
         for (const client of clients) {
             for (const status of this.scmManager.statusOf(client)) {
                 const kind = effectiveItem(status);
-                if (kind !== 'normal' && kind !== 'ignored' && kind !== 'none') changes += 1;
+                if (kind === 'remote') incoming += 1;
+                else if (kind !== 'normal' && kind !== 'ignored' && kind !== 'none') changes += 1;
             }
         }
 
@@ -46,13 +48,15 @@ class StatusBar {
             // Keep the placeholder revision.
         }
 
-        this.item.text = `$(source-control) r${revision}${changes ? ` *${changes}` : ''}`;
+        this.item.text = `$(source-control) r${revision}${changes ? ` *${changes}` : ''}${incoming ? ` ↓${incoming}` : ''}`;
         const lines = [
             firstUrl || clients[0].cwd,
             firstRelative ? `Relative path: ${firstRelative}` : '',
             `TLS mode: ${clients[0].tlsMode()}`,
             clients.length > 1 ? `${clients.length} working copies` : '',
-            changes ? `Changes: ${changes}` : 'Working copy clean'
+            changes ? `Changes: ${changes}` : '',
+            incoming ? `Incoming: ${incoming}` : '',
+            !changes && !incoming ? 'Working copy clean' : ''
         ].filter(Boolean);
         this.item.tooltip = lines.join('\n');
     }
