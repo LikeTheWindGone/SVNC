@@ -2,7 +2,7 @@
   "name": "svnc",
   "displayName": "SVNC — SVN Client",
   "description": "SVN client for VS Code with automatic TLS/SSL compatibility for old and new servers.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "Horace",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -681,6 +681,11 @@
           "type": "boolean",
           "default": false,
           "description": "Log the full stdout of svn commands to the output panel (passwords and other secrets are always redacted)."
+        },
+        "svnc.diff.useMeldStyle": {
+          "type": "boolean",
+          "default": false,
+          "description": "Render before/after changes in a built-in Meld-style side-by-side view (line numbers, aligned panes, coloured additions/deletions and a change gutter) instead of VS Code's diff editor. The view lives inside VS Code and does not launch the external Meld application."
         }
       }
     },

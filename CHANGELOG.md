@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added `svnc.diff.useMeldStyle` to render before/after changes in a built-in Meld-style side-by-side view inside VS Code: two fixed panes that wrap long lines, line numbers, coloured additions/deletions, character-level highlights, central change connectors with arrows, and a clickable change overview. For local files, clicking a block's arrow reverts that block to `BASE`. It applies to Source Control, the commit dialog and incoming changes, does not launch the external Meld application, and falls back to the built-in diff for large or binary files.
+- Clicking a changed file in Source Control now opens VS Code's native side-by-side `BASE` ↔ working-copy diff (like the Git extension) instead of the plain file; deleted and missing files diff against an empty document.
+- The Meld-style diff now detects trailing-newline-only changes and displays `\ No newline at end of file`; reverting that block adds or removes the final newline.
 - Added an **Incoming Changes** group that lists files changed on the server but not yet in the working copy (remote modifications, additions and deletions), sourced from `svn status -u`.
 - Remote status checks are enabled by default; a failed check falls back to local-only status and retries after 60 seconds.
 - Added **SVN: Show Remote Change** and **Update** actions for incoming resources; remote additions display their HEAD content or folder listing.

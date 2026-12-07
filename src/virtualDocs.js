@@ -3,6 +3,11 @@
 const vscode = require('vscode');
 const fs = require('fs');
 const path = require('path');
+const { MeldDiffPanel } = require('./meldDiff');
+
+function meldStyleEnabled() {
+    return vscode.workspace.getConfiguration('svnc').get('diff.useMeldStyle', false) === true;
+}
 
 class VirtualDocuments {
     constructor(context, registry, logger) {
@@ -98,6 +103,63 @@ class VirtualDocuments {
     }
 
     async openDiff(filePath) {
+        const workingExists = fs.existsSync(filePath);
+
+        if (meldStyleEnabled()) {
+            const client = this.registry.clientForPath(filePath);
+            if (client) {
+                const getContent = async () => {
+                    let leftContent = '';
+                    try {
+                        leftContent = await client.cat(filePath, 'BASE', { silent: true });
+                    } catch {
+                        leftContent = '';
+                    }
+                    let rightContent = '';
+                    if (fs.existsSync(filePath)) {
+                        try {
+                            rightContent = await fs.promises.readFile(filePath, 'utf8');
+                        } catch {
+                            rightContent = '';
+                        }
+                    }
+                    return { leftContent, rightContent };
+                };
+                const onRevertBlock = workingExists
+                    ? async ({ content, expected }) => {
+                        let current = '';
+                        try {
+                            current = await fs.promises.readFile(filePath, 'utf8');
+                        } catch {
+                            current = '';
+                        }
+                        if (current !== expected) {
+                            vscode.window.showWarningMessage(
+                                'The file changed since this diff was loaded. Refresh the diff and try again.'
+                            );
+                            return false;
+                        }
+                        await fs.promises.writeFile(filePath, content, 'utf8');
+                        return true;
+                    }
+                    : undefined;
+                const handled = await MeldDiffPanel.show({
+                    title: `${path.basename(filePath)} — Meld Diff`,
+                    fileName: path.basename(filePath),
+                    leftLabel: 'BASE',
+                    rightLabel: workingExists ? 'Working copy' : 'Working copy (deleted)',
+                    getContent,
+                    onRevertBlock,
+                    onNativeDiff: () => this.openNativeDiff(filePath)
+                });
+                if (handled) return;
+            }
+        }
+
+        await this.openNativeDiff(filePath);
+    }
+
+    async openNativeDiff(filePath) {
         const workingUri = vscode.Uri.file(filePath);
         const originalUri = this.makeBaseUri(workingUri);
         const workingExists = fs.existsSync(filePath);

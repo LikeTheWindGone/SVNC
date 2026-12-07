@@ -7,11 +7,16 @@ const { execFile } = require('child_process');
 const { LogPanel } = require('./logView');
 const { CommitPanel } = require('./commitView');
 const { RepoBrowserPanel } = require('./repoBrowserView');
+const { MeldDiffPanel } = require('./meldDiff');
 const { openBlame } = require('./blame');
 const cert = require('./cert');
 const parsers = require('./parsers');
 const { isSameOrInside } = require('./commitPlan');
 const { basename, isUrl, joinUrl } = require('./util');
+
+function meldStyleEnabled() {
+    return vscode.workspace.getConfiguration('svnc').get('diff.useMeldStyle', false) === true;
+}
 
 function firstArg(arg) {
     if (Array.isArray(arg)) return arg.length ? arg[0] : undefined;
@@ -534,7 +539,9 @@ async function diffCommand(deps, arg) {
     const target = ctx.uri.fsPath;
     let stat;
     try { stat = await fs.promises.stat(target); } catch { stat = undefined; }
-    if (stat && !stat.isDirectory()) {
+    // Deleted/missing files have no directory entry but still diff against
+    // BASE; only actual folders fall back to a textual `svn diff`.
+    if (!stat || !stat.isDirectory()) {
         await deps.virtualDocs.openDiff(target);
         return;
     }
@@ -579,22 +586,41 @@ async function showRemoteChangeCommand(deps, arg) {
             info = undefined;
         }
         if (info && info.url && info.revision) {
-            const output = await runSvn(
-                deps,
-                ctx.client,
-                ['diff', '-r', `${info.revision}:HEAD`, info.url],
-                { cwd: ctx.client.cwd, url: info.url, timeout: 180000 },
-                'Loading incoming changes...'
-            );
-            if (output.trim()) {
+            const showNative = async () => {
+                const output = await runSvn(
+                    deps,
+                    ctx.client,
+                    ['diff', '-r', `${info.revision}:HEAD`, info.url],
+                    { cwd: ctx.client.cwd, url: info.url, timeout: 180000 },
+                    'Loading incoming changes...'
+                );
+                if (!output.trim()) return false;
                 await deps.virtualDocs.showContent(
                     output,
                     `Incoming changes — ${basename(target)}`,
                     'diff',
                     vscode.ViewColumn.Beside
                 );
-                return;
+                return true;
+            };
+            if (meldStyleEnabled()) {
+                const handled = await MeldDiffPanel.show({
+                    title: `${basename(target)} — Incoming changes`,
+                    leftLabel: `r${info.revision}`,
+                    rightLabel: 'HEAD',
+                    getContent: async () => ({
+                        leftContent: await ctx.client
+                            .cat(info.url, String(info.revision), { silent: true })
+                            .catch(() => ''),
+                        rightContent: await ctx.client
+                            .cat(info.url, 'HEAD', { silent: true })
+                            .catch(() => '')
+                    }),
+                    onNativeDiff: showNative
+                });
+                if (handled) return;
             }
+            if (await showNative()) return;
         }
         vscode.window.showInformationMessage(`No incoming changes for ${basename(target)}.`);
         return;
@@ -611,12 +637,28 @@ async function showRemoteChangeCommand(deps, arg) {
     const url = joinUrl(repositoryUrl, relative);
     try {
         const content = await ctx.client.cat(url, 'HEAD', { silent: false });
-        await deps.virtualDocs.showContent(
+        const showNative = () => deps.virtualDocs.showContent(
             content,
             `${basename(target)} (remote HEAD)`,
             'plaintext',
             vscode.ViewColumn.Beside
         );
+        if (meldStyleEnabled()) {
+            const handled = await MeldDiffPanel.show({
+                title: `${basename(target)} — Remote addition`,
+                leftLabel: 'Not in working copy',
+                rightLabel: 'HEAD',
+                getContent: async () => ({
+                    leftContent: '',
+                    rightContent: await ctx.client
+                        .cat(url, 'HEAD', { silent: true })
+                        .catch(() => content)
+                }),
+                onNativeDiff: showNative
+            });
+            if (handled) return;
+        }
+        await showNative();
         return;
     } catch {
         // Directories cannot be catted; list them instead.

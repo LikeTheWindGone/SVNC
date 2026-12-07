@@ -38,6 +38,17 @@ const COLORS = {
     remote: new vscode.ThemeColor('gitDecoration.modifiedResourceForeground')
 };
 
+// Versioned change kinds have a BASE revision and open a side-by-side diff on
+// click, matching the Git extension. Untracked/ignored files have no BASE.
+const DIFF_KINDS = new Set([
+    'modified',
+    'added',
+    'deleted',
+    'replaced',
+    'conflicted',
+    'missing'
+]);
+
 const ITEM_LABELS = {
     modified: 'Modified',
     added: 'Added',
@@ -323,18 +334,35 @@ class ScmManager {
             faded: kind === 'ignored',
             color: COLORS[kind]
         };
-        // A remote addition does not exist locally; open the remote content
-        // instead of a missing local file.
-        const remoteOnlyAddition = kind === 'remote' && status.item === 'none';
+        // Clicking a changed file opens its before/after diff (like Git).
+        // Incoming changes show the server-side diff; untracked and ignored
+        // files have no BASE revision and open normally.
+        let command;
+        if (kind === 'remote') {
+            command = {
+                command: 'svnc.showRemoteChange',
+                title: 'Show Remote Change',
+                arguments: [resourceUri]
+            };
+        } else if (DIFF_KINDS.has(kind)) {
+            command = {
+                command: 'svnc.diff',
+                title: 'Compare Changes',
+                arguments: [resourceUri]
+            };
+        } else {
+            command = {
+                command: 'vscode.open',
+                title: 'Open',
+                arguments: [resourceUri]
+            };
+        }
+
         // `SourceControlResourceState` is an interface, not a constructor.
         return {
             resourceUri,
             contextValue: kind,
-            command: {
-                command: remoteOnlyAddition ? 'svnc.showRemoteChange' : 'vscode.open',
-                title: remoteOnlyAddition ? 'Show Remote Change' : 'Open',
-                arguments: [resourceUri]
-            },
+            command,
             decorations
         };
     }

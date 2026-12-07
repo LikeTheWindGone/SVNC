@@ -7,6 +7,7 @@ const { parseCertificateFailure, flagsFromDetail, parseUrlOrigin } = require('..
 const { urlOriginKey, isTlsHandshakeError, isAuthError } = require('../src/detect');
 const plan = require('../src/commitPlan');
 const logModel = require('../src/logModel');
+const lineDiff = require('../src/lineDiff');
 const { normalizeUrl, parentUrl, isUrlInside, joinUrl } = require('../src/util');
 
 let passed = 0;
@@ -256,6 +257,115 @@ test('merges log pages without duplicates and newest first', () => {
     assert.deepStrictEqual(merged.map((entry) => entry.revision), [10, 9, 8]);
     assert.strictEqual(logModel.oldestRevision(merged), 8);
     assert.strictEqual(logModel.oldestRevision([]), undefined);
+});
+
+test('splits lines without a phantom trailing line', () => {
+    assert.deepStrictEqual(lineDiff.splitLines('a\nb\n'), ['a', 'b']);
+    assert.deepStrictEqual(lineDiff.splitLines('a\r\nb'), ['a', 'b']);
+    assert.deepStrictEqual(lineDiff.splitLines(''), []);
+    assert.deepStrictEqual(lineDiff.splitLines('a\n\n'), ['a', '']);
+});
+
+test('builds Meld-style rows with paired changes and aligned line numbers', () => {
+    const result = lineDiff.computeRows('one\ntwo\nthree\n', 'one\nTWO\nthree\nfour\n');
+    assert.deepStrictEqual(result.rows.map((row) => row.type), ['equal', 'change', 'equal', 'insert']);
+    assert.strictEqual(result.rows[1].left.text, 'two');
+    assert.strictEqual(result.rows[1].right.text, 'TWO');
+    assert.strictEqual(result.rows[1].left.no, 2);
+    assert.strictEqual(result.rows[1].right.no, 2);
+    assert.strictEqual(result.rows[3].left, null);
+    assert.strictEqual(result.rows[3].right.text, 'four');
+    assert.strictEqual(result.rows[3].right.no, 4);
+    assert.deepStrictEqual(result.stats, { added: 2, removed: 1 });
+});
+
+test('aligns a deleted line before an unchanged line', () => {
+    const result = lineDiff.computeRows('a\nb\nc\n', 'a\nc\nd\n');
+    assert.deepStrictEqual(result.rows.map((row) => row.type), ['equal', 'delete', 'equal', 'insert']);
+    assert.strictEqual(result.rows[1].left.text, 'b');
+    assert.strictEqual(result.rows[1].right, null);
+    assert.strictEqual(result.rows[2].right.text, 'c');
+});
+
+test('handles empty and added-only files', () => {
+    const added = lineDiff.computeRows('', 'x\ny\n');
+    assert.deepStrictEqual(added.rows.map((row) => row.type), ['insert', 'insert']);
+    assert.deepStrictEqual(added.stats, { added: 2, removed: 0 });
+
+    const removed = lineDiff.computeRows('x\ny\n', '');
+    assert.deepStrictEqual(removed.rows.map((row) => row.type), ['delete', 'delete']);
+    assert.deepStrictEqual(removed.stats, { added: 0, removed: 2 });
+});
+
+test('groups changes into revertable blocks', () => {
+    const { rows } = lineDiff.computeRows('a\nb\nc\n', 'a\nB\nC\nd\n');
+    const annotated = lineDiff.annotateBlocks(rows);
+    const blocks = annotated.filter((row) => row.block && row.blockStart).map((row) => row.block);
+    assert.strictEqual(blocks.length, 1);
+    assert.strictEqual(blocks[0].type, 'change');
+    assert.strictEqual(blocks[0].start, 1);
+    assert.strictEqual(blocks[0].end, 3);
+});
+
+test('reverts a changed block to the left side', () => {
+    const { rows } = lineDiff.computeRows('one\ntwo\nthree\n', 'one\nTWO\nthree\nfour\n');
+    lineDiff.annotateBlocks(rows);
+    const change = rows.find((row) => row.block && row.block.type === 'change');
+    const reverted = lineDiff.buildRevertContent(rows, change.block.id, 'one\nTWO\nthree\nfour\n');
+    assert.strictEqual(reverted, 'one\ntwo\nthree\nfour\n');
+});
+
+test('reverting removes insertions and restores deletions', () => {
+    const insert = lineDiff.computeRows('a\n', 'a\nb\n');
+    lineDiff.annotateBlocks(insert.rows);
+    const insertBlock = insert.rows.find((row) => row.block && row.block.type === 'insert');
+    assert.strictEqual(lineDiff.buildRevertContent(insert.rows, insertBlock.block.id, 'a\nb\n'), 'a\n');
+
+    const del = lineDiff.computeRows('a\nb\n', 'a\n');
+    lineDiff.annotateBlocks(del.rows);
+    const deleteBlock = del.rows.find((row) => row.block && row.block.type === 'delete');
+    assert.strictEqual(lineDiff.buildRevertContent(del.rows, deleteBlock.block.id, 'a\n'), 'a\nb\n');
+});
+
+test('block revert preserves CRLF and the trailing newline', () => {
+    const { rows } = lineDiff.computeRows('x\r\nY\r\n', 'x\r\ny\r\n');
+    lineDiff.annotateBlocks(rows);
+    const change = rows.find((row) => row.block);
+    assert.strictEqual(lineDiff.buildRevertContent(rows, change.block.id, 'x\r\ny\r\n'), 'x\r\nY\r\n');
+});
+
+test('detects a trailing-newline difference as a marker row', () => {
+    const missing = lineDiff.computeRows('a\nb', 'a\nb\n');
+    assert.strictEqual(missing.rows.length, 3);
+    assert.strictEqual(missing.rows[2].type, 'delete');
+    assert.strictEqual(missing.rows[2].left.sentinel, true);
+    assert.strictEqual(missing.rows[2].right, null);
+    assert.deepStrictEqual(missing.stats, { added: 0, removed: 1 });
+
+    const added = lineDiff.computeRows('a\nb\n', 'a\nb');
+    assert.strictEqual(added.rows[2].type, 'insert');
+    assert.strictEqual(added.rows[2].right.sentinel, true);
+    assert.deepStrictEqual(added.stats, { added: 1, removed: 0 });
+
+    assert.strictEqual(lineDiff.computeRows('a\nb\n', 'a\nb\n').rows.length, 2);
+});
+
+test('reverting a trailing-newline block adds or removes the final newline', () => {
+    const missing = lineDiff.computeRows('a\nb', 'a\nb\n');
+    lineDiff.annotateBlocks(missing.rows);
+    const missingBlock = missing.rows.find((row) => row.block);
+    assert.strictEqual(
+        lineDiff.buildRevertContent(missing.rows, missingBlock.block.id, 'a\nb\n'),
+        'a\nb'
+    );
+
+    const added = lineDiff.computeRows('a\nb\n', 'a\nb');
+    lineDiff.annotateBlocks(added.rows);
+    const addedBlock = added.rows.find((row) => row.block);
+    assert.strictEqual(
+        lineDiff.buildRevertContent(added.rows, addedBlock.block.id, 'a\nb'),
+        'a\nb\n'
+    );
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

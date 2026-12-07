@@ -15,7 +15,7 @@ All user-facing text is in English.
 
 | Area | Features |
 |---|---|
-| Source Control | SCM view, Changes/Incoming Changes/Conflicts/Unversioned/Ignored groups, resource colors and badges, quick diff in the gutter |
+| Source Control | SCM view, Changes/Incoming Changes/Conflicts/Unversioned/Ignored groups, click-to-diff against BASE, optional built-in Meld-style diff view, resource colors and badges, quick diff in the gutter |
 | Everyday operations | Update, update to revision, commit, add, delete, revert, resolve conflicts, clean up |
 | Commit dialog | File list with checkboxes, filter, per-file diff, commit-message history, automatic `svn add` for unversioned files, deletion of missing files, conflict blocking |
 | History | Log panel with revision, author, date, message, changed paths, filter, "Load More", per-revision diff, update to revision, reverse merge |
@@ -65,6 +65,12 @@ Opening a folder that is an SVN working copy (or lives inside one) creates an SV
 
 - **Changes** — files modified, added, deleted or replaced in the working copy. These are what you commit.
 - **Incoming Changes** — files changed on the server that the working copy has not picked up yet (remote modifications, additions and deletions). This group is produced by `svn status -u` and is empty when the working copy is up to date.
+
+Clicking a changed file opens VS Code's native side-by-side diff between `BASE` and the working copy, the same behaviour as the Git extension (a deleted file is diffed against an empty document). The gutter quick diff stays available while the file is edited. The diff layout follows the `diffEditor.renderSideBySide` setting; use the diff editor's toggle for the inline view.
+
+Enable `svnc.diff.useMeldStyle` to render the comparison in a built-in **Meld-style** view instead: two aligned panes using the editor font (long lines wrap instead of widening the panes), line numbers, coloured removed/added lines, character-level highlights inside changed lines, a central connector with direction arrows, and a change overview strip on the right. It applies to Source Control, the commit dialog and incoming remote changes. This view is rendered by the extension and does **not** launch the external Meld application.
+
+For local files, clicking a change block's central arrow reverts exactly that block to `BASE`, leaving the rest of the working file untouched (the file's line endings and trailing newline are preserved). Incoming changes show the arrows for comparison only and cannot be reverted block by block. Large or binary files fall back to the built-in diff editor.
 
 For an incoming file, right-click and choose **Update** to run `svn update` on that path, or **Show Remote Change** to diff its base revision against `HEAD`. Remote additions do not exist locally, so their remote content (or folder listing) is shown instead.
 
@@ -258,6 +264,7 @@ The table covers the main commands; `package.json` also defines Refresh Status, 
 | `svnc.refreshDelay` | `800` | Auto-refresh debounce in milliseconds |
 | `svnc.confirmDangerous` | `true` | Confirm destructive operations |
 | `svnc.verbose` | `false` | Log full svn stdout |
+| `svnc.diff.useMeldStyle` | `false` | Render before/after changes in a built-in Meld-style side-by-side view inside VS Code (no external program) |
 
 ## Working copies and multi-root workspaces
 
@@ -302,6 +309,8 @@ src/commitView.js       commit dialog webview
 src/commitPlan.js       pure commit-planning helpers
 src/logView.js          log webview
 src/logModel.js         log paging helpers
+src/lineDiff.js         pure line diff used by the Meld-style view
+src/meldDiff.js         built-in Meld-style side-by-side diff webview
 src/repoBrowser.js      activity-bar repository launcher and saved URL store
 src/repoBrowserView.js  separate repository browser webview (navigation, add/remove, actions)
 src/blame.js            blame document
